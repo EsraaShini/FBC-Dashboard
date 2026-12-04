@@ -4,7 +4,7 @@ An interactive Business Intelligence dashboard built with **Streamlit** and **Pl
 
 ## Live Demo
 
-[Open the dashboard](PUT_YOUR_STREAMLIT_LINK_HERE)
+[Open the dashboard](https://fbc-dashboard.streamlit.app/)
 
 ## Features
 
