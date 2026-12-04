@@ -1,0 +1,128 @@
+import os
+import pandas as pd
+import streamlit as st 
+import plotly.express as px
+
+st.set_page_config(page_title="Superstore Dashboard", layout ="wide")
+
+# to read data
+@st.cache_data
+def load_data():
+    df = pd.read_csv("SuperStoreOrders.csv")
+    df["sales"] = pd.to_numeric(df["sales"].astype(str).str.replace(",", "", regex = False))
+    df["order_date"] = pd.to_datetime(df["order_date"], dayfirst= True)
+    df["month"] = df["order_date"].dt.to_period("M").astype(str)
+    return df
+
+df = load_data()
+
+# title 
+st.title("Superstore Dashboard")
+
+#filters (Sidebar)
+st.sidebar.header("Filters")
+
+region = st.sidebar.multiselect(
+    "Region", sorted(df["region"].unique()), default=sorted(df["region"].unique())
+)
+category = st.sidebar.multiselect(
+    "Category", sorted(df["category"].unique()), default=sorted(df["category"].unique())
+)
+year = st.sidebar.multiselect(
+    "Year", sorted(df["year"].unique()), default=sorted(df["year"].unique())
+)
+
+f = df[ 
+    df["region"].isin(region) 
+    & df["category"].isin(category)
+    & df["year"].isin(year)
+]
+ 
+st.write(f"Rows after filtering: {len(f):,}")
+
+#KPIs
+
+total_sales = f["sales"].sum()
+total_profit = f["profit"].sum()
+total_orders = f["order_id"].nunique()
+total_quantity = f["quantity"].sum()
+
+col1, col2, col3, col4, col5 = st.columns(5)
+with col1:
+    st.metric("Total Sales", f"${total_sales:,.0f}")
+with col2:
+    st.metric("Total Profit", f"${total_profit:,.0f}")
+with col3:
+    st.metric("Total Orders", f"{total_orders:,}")
+with col4:
+    st.metric("Total Quantity", f"{total_quantity:,}")  
+margin = total_profit / total_sales * 100 if total_sales else 0
+with col5: 
+    st.metric("Profit Margin", f"{margin:.1f}%")      
+
+# Charts
+st.divider()
+left, right = st.columns(2)
+
+monthly = f.groupby("month")["sales"].sum().reset_index()
+left.plotly_chart(
+    px.line(monthly, x="month", y="sales", title="Sales by Month"), use_container_width=True,
+)
+
+sub = f.groupby("sub_category")["profit"].sum().reset_index().sort_values("profit")
+right.plotly_chart(
+    px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category"), use_container_width=True,    
+)
+
+left2, right2 = st.columns(2)
+
+cat = f.groupby("category")["sales"].sum().reset_index()
+left2.plotly_chart(
+    px.pie(cat, names="category", values="sales", title="Sales by Category"), use_container_width=True,
+)
+
+reg = f. groupby("region")["sales"].sum().reset_index().sort_values("sales", ascending=False)
+right2.plotly_chart(
+    px.bar(reg, x="region", y="sales", title="Sales by Region"),
+    use_container_width=True,
+)
+
+# Top 10 Countries
+top_countries = (
+    f.groupby("country")["sales"].sum().reset_index().sort_values("sales", ascending=False).head(10)
+)
+fig = px.bar(top_countries, x="sales", y="country", orientation="h", title="Top 10 Countries by Sales")
+fig.update_layout(yaxis={"categoryorder": "total ascending"})
+st.plotly_chart(fig, use_container_width=True)
+
+#Data Table
+st.divider()
+st.subheader("Filtered Data")
+st.dataframe(f, use_container_width=True)
+
+st.download_button(
+    "Download filtered data (CSV)", f.to_csv(index=False).encode("utf-8"), "filtered_data.csv", "text/csv",
+)
+
+
+# Customer Clusters
+st.divider()
+st.header("Customer Clusters")
+
+if os.path.exists("customers_clusters.csv"):
+    c= pd.read_csv("customers_clusters.csv")
+
+    counts = c["cluster"].value_counts().reset_index()
+    counts.columns = ["cluster", "customers"]
+    counts["cluster"] = counts["cluster"].astype(str)
+
+    a, b = st.columns(2)
+    a.plotly_chart(
+        px.pie(counts, names="cluster", values="customers", title="Customers per Cluster"), use_container_width=True,
+    )
+
+    profile = c.groupby("cluster")[["Recency", "Frequency", "Monetary"]].mean().round(1)
+    b.subheader("Cluster profiles(averages)")
+    b.dataframe(profile)
+else:
+    st.info("customers_clusters.csv not found yet.")    
