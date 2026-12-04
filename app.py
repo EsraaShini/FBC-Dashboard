@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st 
 import plotly.express as px
 
-st.set_page_config(page_title="Superstore Dashboard", layout ="wide")
+st.set_page_config(page_title="Superstore Dashboard ", layout ="wide")
 
 # to read data
 @st.cache_data
@@ -17,7 +17,7 @@ def load_data():
 df = load_data()
 
 # title 
-st.title("Superstore Dashboard")
+st.title("Superstore Dashboard 〽️")
 
 #filters (Sidebar)
 st.sidebar.header("Filters")
