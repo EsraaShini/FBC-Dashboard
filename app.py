@@ -21,13 +21,6 @@ st.title("Superstore Dashboard 〽️")
 
 #filters (Sidebar)
 st.sidebar.header("Filters")
-
-region = st.sidebar.multiselect(
-    "Region", sorted(df["region"].unique()), default=sorted(df["region"].unique())
-)
-category = st.sidebar.multiselect(
-    "Category", sorted(df["category"].unique()), default=sorted(df["category"].unique())
-)
 year = st.sidebar.multiselect(
     "Year", sorted(df["year"].unique()), default=[df["year"].max()] )
 years_df = df[df["year"].isin(year)]
@@ -36,6 +29,13 @@ max_date = years_df["order_date"].max().date()
 
 date_range = st.sidebar.date_input(
     "Date range", value=(min_date, max_date), min_value=min_date, max_value=max_date)
+
+region = st.sidebar.multiselect(
+    "Region", sorted(df["region"].unique()), default=sorted(df["region"].unique())
+)
+category = st.sidebar.multiselect(
+    "Category", sorted(df["category"].unique()), default=sorted(df["category"].unique())
+)
 
 f = df[ 
     df["region"].isin(region) 
@@ -47,7 +47,6 @@ f = df[
 st.write(f"Rows after filtering: {len(f):,}")
 
 #KPIs
-
 def kpis(data):
     total_sales = data["sales"].sum()
     total_profit = data["profit"].sum()
@@ -107,12 +106,13 @@ def label(x):
         return "Profit"
     else:
         return "Loss"
-sub["result"] = sub["profit"].apply(label)
 sub = f.groupby("sub_category")["profit"].sum().reset_index().sort_values("profit")
+sub["result"] = sub["profit"].apply(label)
 right.plotly_chart(
-    px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category"), use_container_width=True,
-    color="result",
-    color_discrete_map={"Profit": "#2A9D8F", "Loss": "#E63946"}, )
+    px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category",
+    color="result", color_discrete_map={"Profit": "#2A9D8F", "Loss": "#E63946"},).update_layout(showlegend=False),
+    use_container_width=True,
+)
 
 left2, right2 = st.columns(2)
 
