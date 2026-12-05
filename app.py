@@ -102,13 +102,17 @@ left.plotly_chart(
     px.line(monthly, x="month", y="sales", title="Sales by Month"), use_container_width=True,
 )
 
+def label(x):
+    if x >= 0:
+        return "Profit"
+    else:
+        return "Loss"
+sub["result"] = sub["profit"].apply(label)
 sub = f.groupby("sub_category")["profit"].sum().reset_index().sort_values("profit")
 right.plotly_chart(
-    px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category"), use_container_width=True,    
-fig = px.bar(
+    px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category"), use_container_width=True,
     color="result",
-    color_discrete_map={"Profit": "#2A9D8F", "Loss": "#E63946"},)
-)
+    color_discrete_map={"Profit": "#2A9D8F", "Loss": "#E63946"}, )
 
 left2, right2 = st.columns(2)
 
