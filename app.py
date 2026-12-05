@@ -37,13 +37,30 @@ category = st.sidebar.multiselect(
     "Category", sorted(df["category"].unique()), default=sorted(df["category"].unique())
 )
 
-f = df[ 
-    df["region"].isin(region) 
+f = df[
+    df["region"].isin(region)
     & df["category"].isin(category)
     & df["year"].isin(year)
     & df["order_date"].between(pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1]))
 ]
- 
+
+current = f
+if current.empty:
+    st.warning("No data matches the selected filters. Try selecting a new range.")
+    st.stop()
+
+start = pd.to_datetime(date_range[0])
+end = pd.to_datetime(date_range[1])
+span_days = (end - start).days + 1
+prev_start = start - pd.Timedelta(days=span_days)
+prev_end = start - pd.Timedelta(days=1)
+
+previous = df[
+    df["region"].isin(region)
+    & df["category"].isin(category)
+    & df["order_date"].between(prev_start, prev_end)
+]
+
 st.write(f"Rows after filtering: {len(f):,}")
 
 #KPIs
@@ -74,7 +91,6 @@ def short(x):
         return f"{x / 1_000:,.1f}K"
     return f"{x:,.0f}"    
 current = f
-previous = f.iloc[0:0]
 sales, profit, orders, quantity, profit_margin = kpis(current)
 p_sales, p_profit, p_orders, p_quantity, p_margin = kpis(previous)
 has_prev = not previous.empty
@@ -95,19 +111,14 @@ with col5:
 # Charts
 st.divider()
 left, right = st.columns(2)
-
+#Multi-line Chart
 monthly = f.groupby("month")[["sales", "profit"]].sum().reset_index()
-# left.plotly_chart(
-#     px.line(monthly, x="month", y=["sales", "profit"], markers=True,
-#     title="Monthly Sales & Profit Trend", use_container_width=True,
-#     labels={"value": "USD", "order_date": "Month", "variable": ""}),
-#     use_container_width=True)
 fig_trend = px.line(
     monthly, x="month", y=["sales", "profit"], markers=True,
     title="Monthly Sales & Profit Trend",
     labels={"value": "USD", "order_date": "Month", "variable": ""})
 left.plotly_chart(fig_trend, use_container_width=True)
-
+#Color-coded Bar Chart
 def label(x):
     if x["profit"] < 0:
         return "Loss"
@@ -124,12 +135,12 @@ right.plotly_chart(
          "Loss": "#E63946"},).update_layout(showlegend=False), use_container_width=True,)
 
 left2, right2 = st.columns(2)
-
+#Pie Chart
 cat = f.groupby("category")["sales"].sum().reset_index()
 left2.plotly_chart(
     px.pie(cat, names="category", values="sales", title="Sales by Category"), use_container_width=True,
 )
-
+#Bar Chart
 reg = f. groupby("region")["sales"].sum().reset_index().sort_values("sales", ascending=False)
 right2.plotly_chart(
     px.bar(reg, x="region", y="sales", title="Sales by Region"),
@@ -138,14 +149,14 @@ right2.plotly_chart(
 
 # Top 10 Countries + Drill down into a category
 st , st2 = st.columns(2)
-
+#Ranked Bar Chart
 top_countries = (
     f.groupby("country")["sales"].sum().reset_index().sort_values("sales", ascending=False).head(10)
 )
 fig = px.bar(top_countries, x="sales", y="country", orientation="h", title="Top 10 Countries by Sales")
 fig.update_layout(yaxis={"categoryorder": "total ascending"})
 st.plotly_chart(fig, use_container_width=True)
-
+#Drill-down Chart
 chosen = st2.selectbox("Drill down into a category", sorted(current["category"].unique()))
 drill = (
     current[current["category"] == chosen]
