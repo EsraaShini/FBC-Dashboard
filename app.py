@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st 
 import plotly.express as px
 
-st.set_page_config(page_title="Superstore Dashboard ", layout ="wide")
+st.set_page_config(page_title="Superstore Dashboard", layout ="wide")
 
 # to read data
 @st.cache_data
@@ -29,36 +29,55 @@ category = st.sidebar.multiselect(
     "Category", sorted(df["category"].unique()), default=sorted(df["category"].unique())
 )
 year = st.sidebar.multiselect(
-    "Year", sorted(df["year"].unique()), default=sorted(df["year"].unique())
-)
+    "Year", sorted(df["year"].unique()), default=[df["year"].max()] )
+years_df = df[df["year"].isin(year)]
+min_date = years_df["order_date"].min().date()
+max_date = years_df["order_date"].max().date()
+
+date_range = st.sidebar.date_input(
+    "Date range", value=(min_date, max_date), min_value=min_date, max_value=max_date)
 
 f = df[ 
     df["region"].isin(region) 
     & df["category"].isin(category)
     & df["year"].isin(year)
+    & df["order_date"].between(pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1]))
 ]
  
 st.write(f"Rows after filtering: {len(f):,}")
 
 #KPIs
 
-total_sales = f["sales"].sum()
-total_profit = f["profit"].sum()
-total_orders = f["order_id"].nunique()
-total_quantity = f["quantity"].sum()
+def kpis(data):
+    total_sales = data["sales"].sum()
+    total_profit = data["profit"].sum()
+    total_orders = data["order_id"].nunique()
+    total_quantity = data["quantity"].sum()
+    margin = total_profit / total_sales * 100 if total_sales else 0
+    return total_sales, total_profit, total_orders, total_quantity, margin
 
 def pct_delta(cur, prev):
     if prev == 0:
         return None
     return f"{(cur - prev) / abs(prev):+.1%}"
+#to make numbers shorter for display (everything has money)
 def money(x):
     if abs(x) >= 1_000_000:
         return f"${x / 1_000_000:,.2f}M"
     if abs(x) >= 1_000:
         return f"${x / 1_000:,.1f}K"    
     return f"${x:,.0f}"
-sales, profit, orders, margin = kpis(current)
-p_sales, p_profit, p_orders, p_margin = kpis(previous)
+#to make numbers shorter for display (order, quantity)
+def short(x):
+    if abs(x) >= 1_000_000:
+        return f"{x / 1_000_000:,.2f}M"
+    if abs(x) >= 1_000:
+        return f"{x / 1_000:,.1f}K"
+    return f"{x:,.0f}"    
+current = f
+previous = f.iloc[0:0]
+sales, profit, orders, quantity, profit_margin = kpis(current)
+p_sales, p_profit, p_orders, p_quantity, p_margin = kpis(previous)
 has_prev = not previous.empty
 
 col1, col2, col3, col4, col5 = st.columns(5)
@@ -67,10 +86,10 @@ with col1:
 with col2:
     st.metric("Total Profit", money(profit), pct_delta(profit, p_profit) if has_prev else None)
 with col3:
-    st.metric("Total Orders", f"{total_orders:,}", pct_delta(orders, p_orders) if has_prev else None)
+    st.metric("Total Orders", short(orders), pct_delta(orders, p_orders) if has_prev else None)
 with col4:
-    st.metric("Total Quantity", f"{total_quantity:,}")  
-margin = total_profit / total_sales * 100 if total_sales else 0
+    st.metric("Total Quantity", short(quantity), pct_delta(quantity, p_quantity) if has_prev else None)
+margin = profit / sales * 100 if sales else 0
 with col5: 
     st.metric("Profit Margin", f"{margin:.1f}%", f"{(margin - p_margin):+.1f} pp" if has_prev else None,)     
 
@@ -117,7 +136,6 @@ st.dataframe(f, use_container_width=True)
 st.download_button(
     "Download filtered data (CSV)", f.to_csv(index=False).encode("utf-8"), "filtered_data.csv", "text/csv",
 )
-
 
 # Customer Clusters
 st.divider()
