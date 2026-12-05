@@ -110,7 +110,7 @@ sub = f.groupby("sub_category")["profit"].sum().reset_index().sort_values("profi
 sub["result"] = sub["profit"].apply(label)
 right.plotly_chart(
     px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category",
-    color="result", color_discrete_map={"Profit": "#2A9D8F", "Loss": "#E63946"},).update_layout(showlegend=False),
+    color="result", color_discrete_map={"Profit": "#83C9FF", "Loss": "#E63946"},).update_layout(showlegend=False),
     use_container_width=True,
 )
 
