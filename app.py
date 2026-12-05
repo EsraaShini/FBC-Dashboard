@@ -105,6 +105,9 @@ left.plotly_chart(
 sub = f.groupby("sub_category")["profit"].sum().reset_index().sort_values("profit")
 right.plotly_chart(
     px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category"), use_container_width=True,    
+fig = px.bar(
+    color="result",
+    color_discrete_map={"Profit": "#2A9D8F", "Loss": "#E63946"},)
 )
 
 left2, right2 = st.columns(2)
@@ -119,6 +122,7 @@ right2.plotly_chart(
     px.bar(reg, x="region", y="sales", title="Sales by Region"),
     use_container_width=True,
 )
+
 
 # Top 10 Countries
 top_countries = (
