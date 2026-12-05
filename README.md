@@ -9,13 +9,15 @@ An interactive Business Intelligence dashboard built with **Streamlit** and **Pl
 ## Features
 
 - **Sidebar filters:** 
-- Region, Category (multi-select)
-- Year (multi-select) and a Date range limited to the selected years, so any month range can be chosen 
-- Live count of rows after filtering.
+  - Region, Category (multi-select)
+  - Year (multi-select) and a Date range limited to the selected years, so any month range can be chosen 
+  - Live count of rows after filtering.
+
 - **KPIs:** 
-- Total Sales, Total Profit, Total Orders, Total Quantity, and Profit Margin.
-- Large numbers are shortened (e.g. $4.30M, 60.6K)
-- Each KPI shows an up/down arrow with the percentage change compared with the previous period of the same length (Profit Margin is compared in percentage points)
+  - Total Sales, Total Profit, Total Orders, Total Quantity, and Profit Margin.
+  - Large numbers are shortened (e.g. $4.30M, 60.6K)
+  - Each KPI shows an up/down arrow with the percentage change compared with the previous period of the same length (Profit Margin is compared in percentage points)
+
 - **Interactive charts (Plotly):**
   - Sales by Month (line chart)
   - Profit by Sub-Category (horizontal bar chart)
@@ -24,18 +26,19 @@ An interactive Business Intelligence dashboard built with **Streamlit** and **Pl
   - Top 10 Countries by Sales (horizontal bar chart)
   - Drill down into a category: choose a category and see profit by sub-category with a diverging color scale
 - **Data table:** 
-Browse the filtered data and download it as a CSV file.
+  Browse the filtered data and download it as a CSV file.
 - **Customer Clusters:** 
-- Distribution of customers across clusters and the average Recency, Frequency, and Monetary (RFM) values per cluster. This section appears when `customers_clusters.csv` is available.
-- Pie chart of customers per cluster and a table with the average RFM values of each cluster
+  - Distribution of customers across clusters and the average Recency, Frequency, and Monetary (RFM) values per cluster. This section appears when `customers_clusters.csv` is available.
+  - Pie chart of customers per cluster and a table with the average RFM values of each cluster
 
 ## Tech Stack
 
-- Python
-- Streamlit
-- Pandas
-- Plotly
-- scikit-learn (for the clustering analysis)
+  - Python
+  - Streamlit
+  - Pandas
+  - Plotly
+  - scikit-learn (for the clustering analysis)
+
 ## Project Structure
 
 ```
