@@ -96,23 +96,32 @@ with col5:
 st.divider()
 left, right = st.columns(2)
 
-monthly = f.groupby("month")["sales"].sum().reset_index()
-left.plotly_chart(
-    px.line(monthly, x="month", y="sales", title="Sales by Month"), use_container_width=True,
-)
+monthly = f.groupby("month")[["sales", "profit"]].sum().reset_index()
+# left.plotly_chart(
+#     px.line(monthly, x="month", y=["sales", "profit"], markers=True,
+#     title="Monthly Sales & Profit Trend", use_container_width=True,
+#     labels={"value": "USD", "order_date": "Month", "variable": ""}),
+#     use_container_width=True)
+fig_trend = px.line(
+    monthly, x="month", y=["sales", "profit"], markers=True,
+    title="Monthly Sales & Profit Trend",
+    labels={"value": "USD", "order_date": "Month", "variable": ""})
+left.plotly_chart(fig_trend, use_container_width=True)
 
 def label(x):
-    if x >= 0:
-        return "Profit"
-    else:
+    if x["profit"] < 0:
         return "Loss"
-sub = f.groupby("sub_category")["profit"].sum().reset_index().sort_values("profit")
-sub["result"] = sub["profit"].apply(label)
+    else:
+        return x["category"]
+sub = f.groupby(["category", "sub_category"])["profit"].sum().reset_index().sort_values("profit")
+sub["result"] = sub.apply(label, axis=1)
 right.plotly_chart(
     px.bar(sub, x="profit", y="sub_category", orientation="h", title="Profit by Sub_Category",
-    color="result", color_discrete_map={"Profit": "#83C9FF", "Loss": "#E63946"},).update_layout(showlegend=False),
-    use_container_width=True,
-)
+    color="result", color_discrete_map={
+        "Office Supplies": "#83C9FF",
+        "Furniture": "#0068C9",
+        "Technology": "#FFABAB",
+         "Loss": "#E63946"},).update_layout(showlegend=False), use_container_width=True,)
 
 left2, right2 = st.columns(2)
 
@@ -127,14 +136,28 @@ right2.plotly_chart(
     use_container_width=True,
 )
 
+# Top 10 Countries + Drill down into a category
+st , st2 = st.columns(2)
 
-# Top 10 Countries
 top_countries = (
     f.groupby("country")["sales"].sum().reset_index().sort_values("sales", ascending=False).head(10)
 )
 fig = px.bar(top_countries, x="sales", y="country", orientation="h", title="Top 10 Countries by Sales")
 fig.update_layout(yaxis={"categoryorder": "total ascending"})
 st.plotly_chart(fig, use_container_width=True)
+
+chosen = st2.selectbox("Drill down into a category", sorted(current["category"].unique()))
+drill = (
+    current[current["category"] == chosen]
+    .groupby("sub_category", as_index=False)["profit"]
+    .sum()
+    .sort_values("profit"))
+fig_drill = px.bar(
+    drill, x="profit", y="sub_category", orientation="h",
+    title=f"Profit by Sub-category - {chosen}",
+    color="profit", color_continuous_scale="RdYlGn",
+    labels={"profit": "Profit (USD)", "sub_category": ""}, )
+st2.plotly_chart(fig_drill, use_container_width=True)
 
 #Data Table
 st.divider()
@@ -165,4 +188,4 @@ if os.path.exists("customers_clusters.csv"):
     b.subheader("Cluster profiles(averages)")
     b.dataframe(profile)
 else:
-    st.info("customers_clusters.csv not found yet.")    
+    st.info("customers_clusters.csv not found yet.")
