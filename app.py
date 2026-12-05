@@ -37,8 +37,8 @@ category = st.sidebar.multiselect(
     "Category", sorted(df["category"].unique()), default=sorted(df["category"].unique())
 )
 
-f = df[
-    df["region"].isin(region)
+f = df[ 
+    df["region"].isin(region) 
     & df["category"].isin(category)
     & df["year"].isin(year)
     & df["order_date"].between(pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1]))
@@ -46,9 +46,8 @@ f = df[
 
 current = f
 if current.empty:
-    st.warning("No data matches the selected filters. Try selecting a new range.")
+    st.warning("No data matches the selected filters. Try putting a new range.")
     st.stop()
-
 start = pd.to_datetime(date_range[0])
 end = pd.to_datetime(date_range[1])
 span_days = (end - start).days + 1
@@ -195,7 +194,7 @@ if os.path.exists("customers_clusters.csv"):
         px.pie(counts, names="cluster", values="customers", title="Customers per Cluster"), use_container_width=True,
     )
 
-    profile = c.groupby("cluster")[["Recency", "Frequency", "Monetary"]].mean().round(1)
+    profile = c.groupby("cluster")[["Recency", "Frequency", "Total_sales"]].mean().round(1)
     b.subheader("Cluster profiles(averages)")
     b.dataframe(profile)
 else:
